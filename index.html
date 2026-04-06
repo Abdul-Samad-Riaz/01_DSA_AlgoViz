@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlgoViz - Algorithm Visualization Platform</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        header {
+            text-align: center;
+            padding: 30px 0;
+            border-bottom: 1px solid #333;
+            margin-bottom: 30px;
+        }
+        header h1 {
+            font-size: 2.5em;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        header p {
+            color: #888;
+            margin-top: 10px;
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .tab {
+            padding: 12px 24px;
+            background: #2d2d44;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        .tab:hover {
+            background: #3d3d5c;
+        }
+        .tab.active {
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+        }
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+        }
+        .controls label {
+            color: #aaa;
+        }
+        .controls input[type="range"] {
+            width: 120px;
+        }
+        .controls button {
+            padding: 10px 20px;
+            background: #00d4ff;
+            border: none;
+            border-radius: 6px;
+            color: #1a1a2e;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+        .controls button:hover {
+            transform: scale(1.05);
+        }
+        .controls button:disabled {
+            background: #555;
+            cursor: not-allowed;
+        }
+        .visualizer {
+            background: #0d0d1a;
+            border-radius: 12px;
+            padding: 30px;
+            min-height: 400px;
+            position: relative;
+        }
+        .array-container {
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            height: 300px;
+            gap: 2px;
+        }
+        .bar {
+            background: linear-gradient(180deg, #00d4ff, #0066cc);
+            border-radius: 4px 4px 0 0;
+            transition: height 0.1s, background 0.1s;
+            min-width: 20px;
+        }
+        .bar.comparing {
+            background: linear-gradient(180deg, #ff6b6b, #cc0000);
+        }
+        .bar.sorted {
+            background: linear-gradient(180deg, #51cf66, #2b8a3e);
+        }
+        .bar.pivot {
+            background: linear-gradient(180deg, #ffd43b, #fab005);
+        }
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-top: 20px;
+            color: #888;
+        }
+        .stat {
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #00d4ff;
+        }
+        .info-panel {
+            background: #16213e;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        .info-panel h3 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+        }
+        .info-panel table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .info-panel th, .info-panel td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #333;
+        }
+        .info-panel th {
+            color: #00d4ff;
+        }
+        .hidden {
+            display: none;
+        }
+        #graphCanvas, #treeCanvas {
+            background: #0d0d1a;
+            border-radius: 12px;
+        }
+        .graph-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .dp-grid {
+            display: grid;
+            gap: 2px;
+            justify-content: center;
+        }
+        .dp-cell {
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #2d2d44;
+            border-radius: 4px;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+        .dp-cell.active {
+            background: #00d4ff;
+            color: #1a1a2e;
+        }
+        .dp-cell.computed {
+            background: #51cf66;
+            color: #1a1a2e;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🧮 AlgoViz Platform</h1>
+            <p>Interactive Data Structures & Algorithms Visualization</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('sorting')">Sorting</button>
+            <button class="tab" onclick="switchTab('searching')">Searching</button>
+            <button class="tab" onclick="switchTab('graph')">Graph</button>
+            <button class="tab" onclick="switchTab('tree')">Tree</button>
+            <button class="tab" onclick="switchTab('dp')">Dynamic Programming</button>
+        </div>
+
+        <!-- Sorting Section -->
+        <div id="sorting-section">
+            <div class="controls">
+                <label>Algorithm:
+                    <select id="sortAlgo">
+                        <option value="bubble">Bubble Sort</option>
+                        <option value="selection">Selection Sort</option>
+                        <option value="insertion">Insertion Sort</option>
+                        <option value="merge">Merge Sort</option>
+                        <option value="quick">Quick Sort</option>
+                        <option value="heap">Heap Sort</option>
+                    </select>
+                </label>
+                <label>Size: <input type="range" id="arraySize" min="5" max="50" value="20"></label>
+                <label>Speed: <input type="range" id="speed" min="1" max="100" value="50"></label>
+                <button onclick="generateArray()">Generate Array</button>
+                <button onclick="startSort()" id="startBtn">Start</button>
+                <button onclick="stopSort()" id="stopBtn" disabled>Stop</button>
+            </div>
+            <div class="visualizer">
+                <div class="array-container" id="sortingBars"></div>
+                <div class="stats">
+                    <div class="stat">
+                        <div class="stat-value" id="comparisons">0</div>
+                        <div>Comparisons</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="swaps">0</div>
+                        <div>Swaps</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="timeElapsed">0ms</div>
+                        <div>Time</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Searching Section -->
+        <div id="searching-section" class="hidden">
+            <div class="controls">
+                <label>Algorithm:
+                    <select id="searchAlgo">
+                        <option value="linear">Linear Search</option>
+                        <option value="binary">Binary Search</option>
+                        <option value="jump">Jump Search</option>
+                    </select>
+                </label>
+                <label>Target: <input type="number" id="searchTarget" value="50" min="1" max="100"></label>
+                <button onclick="generateSearchArray()">Generate Sorted Array</button>
+                <button onclick="startSearch()">Search</button>
+            </div>
+            <div class="visualizer">
+                <div class="array-container" id="searchingBars"></div>
+                <div class="stats">
+                    <div class="stat">
+                        <div class="stat-value" id="searchSteps">0</div>
+                        <div>Steps</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="searchResult">-</div>
+                        <div>Result</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Graph Section -->
+        <div id="graph-section" class="hidden">
+            <div class="graph-controls">
+                <label>Algorithm:
+                    <select id="graphAlgo">
+                        <option value="bfs">BFS</option>
+                        <option value="dfs">DFS</option>
+                        <option value="dijkstra">Dijkstra</option>
+                    </select>
+                </label>
+                <label>Start Node: <input type="number" id="startNode" value="0" min="0"></label>
+                <button onclick="generateGraph()">Generate Graph</button>
+                <button onclick="runGraphAlgo()">Run Algorithm</button>
+            </div>
+            <div class="visualizer">
+                <canvas id="graphCanvas" width="900" height="400"></canvas>
+            </div>
+        </div>
+
+        <!-- Tree Section -->
+        <div id="tree-section" class="hidden">
+            <div class="graph-controls">
+                <label>Operation:
+                    <select id="treeOp">
+                        <option value="insert">Insert</option>
+                        <option value="delete">Delete</option>
+                        <option value="search">Search</option>
+                    </select>
+                </label>
+                <label>Value: <input type="number" id="treeValue" value="50"></label>
+                <label>Traversal:
+                    <select id="traversal">
+                        <option value="inorder">Inorder</option>
+                        <option value="preorder">Preorder</option>
+                        <option value="postorder">Postorder</option>
+                    </select>
+                </label>
+                <button onclick="insertTreeNode()">Insert</button>
+                <button onclick="traverseTree()">Traverse</button>
+                <button onclick="clearTree()">Clear</button>
+            </div>
+            <div class="visualizer">
+                <canvas id="treeCanvas" width="900" height="400"></canvas>
+            </div>
+        </div>
+
+        <!-- DP Section -->
+        <div id="dp-section" class="hidden">
+            <div class="controls">
+                <label>Problem:
+                    <select id="dpProblem">
+                        <option value="fibonacci">Fibonacci</option>
+                        <option value="knapsack">Knapsack</option>
+                        <option value="lcs">Longest Common Subsequence</option>
+                    </select>
+                </label>
+                <label>n: <input type="number" id="dpN" value="10" min="1" max="20"></label>
+                <button onclick="runDP()">Run</button>
+                <button onclick="stepDP()">Step</button>
+            </div>
+            <div class="visualizer">
+                <div id="dpVisualization"></div>
+                <div class="stats">
+                    <div class="stat">
+                        <div class="stat-value" id="dpResult">-</div>
+                        <div>Result</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <h3>Algorithm Complexities</h3>
+            <table>
+                <tr><th>Algorithm</th><th>Best</th><th>Average</th><th>Worst</th><th>Space</th></tr>
+                <tr><td>Bubble Sort</td><td>O(n)</td><td>O(n²)</td><td>O(n²)</td><td>O(1)</td></tr>
+                <tr><td>Merge Sort</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n)</td></tr>
+                <tr><td>Quick Sort</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n²)</td><td>O(log n)</td></tr>
+                <tr><td>Binary Search</td><td>O(1)</td><td>O(log n)</td><td>O(log n)</td><td>O(1)</td></tr>
+                <tr><td>BFS/DFS</td><td>O(V+E)</td><td>O(V+E)</td><td>O(V+E)</td><td>O(V)</td></tr>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let array = [];
+        let sorting = false;
+        let stopFlag = false;
+        let comparisons = 0;
+        let swaps = 0;
+        let startTime = 0;
+        let animationSpeed = 50;
+
+        // Tab switching
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            document.querySelectorAll('#sorting-section, #searching-section, #graph-section, #tree-section, #dp-section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(tab + '-section').classList.remove('hidden');
+            if (tab === 'graph') generateGraph();
+            if (tab === 'tree') drawTree();
+        }
+
+        // ============ SORTING ============
+        function generateArray() {
+            const size = document.getElementById('arraySize').value;
+            array = [];
+            for (let i = 0; i < size; i++) {
+                array.push(Math.floor(Math.random() * 280) + 20);
+            }
+            renderBars();
+            resetStats();
+        }
+
+        function renderBars(comparing = [], sorted = [], pivot = -1) {
+            const container = document.getElementById('sortingBars');
+            container.innerHTML = '';
+            const maxVal = Math.max(...array);
+            array.forEach((val, idx) => {
+                const bar = document.createElement('div');
+                bar.className = 'bar';
+                bar.style.height = (val / maxVal * 280) + 'px';
+                if (comparing.includes(idx)) bar.classList.add('comparing');
+                if (sorted.includes(idx)) bar.classList.add('sorted');
+                if (idx === pivot) bar.classList.add('pivot');
+                container.appendChild(bar);
+            });
+        }
+
+        function resetStats() {
+            comparisons = 0;
+            swaps = 0;
+            document.getElementById('comparisons').textContent = '0';
+            document.getElementById('swaps').textContent = '0';
+            document.getElementById('timeElapsed').textContent = '0ms';
+        }
+
+        function updateStats() {
+            document.getElementById('comparisons').textContent = comparisons;
+            document.getElementById('swaps').textContent = swaps;
+            document.getElementById('timeElapsed').textContent = (Date.now() - startTime) + 'ms';
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        async function startSort() {
+            if (sorting) return;
+            sorting = true;
+            stopFlag = false;
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+            startTime = Date.now();
+            
+            const algo = document.getElementById('sortAlgo').value;
+            const speed = document.getElementById('speed').value;
+            animationSpeed = 101 - speed;
+
+            switch(algo) {
+                case 'bubble': await bubbleSort(); break;
+                case 'selection': await selectionSort(); break;
+                case 'insertion': await insertionSort(); break;
+                case 'merge': await mergeSort(0, array.length - 1); break;
+                case 'quick': await quickSort(0, array.length - 1); break;
+                case 'heap': await heapSort(); break;
+            }
+
+            if (!stopFlag) {
+                renderBars([], Array.from({length: array.length}, (_, i) => i));
+            }
+            sorting = false;
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+        }
+
+        function stopSort() {
+            stopFlag = true;
+        }
+
+        async function bubbleSort() {
+            for (let i = 0; i < array.length && !stopFlag; i++) {
+                for (let j = 0; j < array.length - i - 1 && !stopFlag; j++) {
+                    comparisons++;
+                    renderBars([j, j + 1]);
+                    if (array[j] > array[j + 1]) {
+                        [array[j], array[j + 1]] = [array[j + 1], array[j]];
+                        swaps++;
+                    }
+                    updateStats();
+                    await sleep(animationSpeed);
+                }
+            }
+        }
+
+        async function selectionSort() {
+            for (let i = 0; i < array.length && !stopFlag; i++) {
+                let minIdx = i;
+                for (let j = i + 1; j < array.length && !stopFlag; j++) {
+                    comparisons++;
+                    renderBars([minIdx, j]);
+                    if (array[j] < array[minIdx]) minIdx = j;
+                    updateStats();
+                    await sleep(animationSpeed);
+                }
+                [array[i], array[minIdx]] = [array[minIdx], array[i]];
+                swaps++;
+            }
+        }
+
+        async function insertionSort() {
+            for (let i = 1; i < array.length && !stopFlag; i++) {
+                let key = array[i];
+                let j = i - 1;
+                while (j >= 0 && array[j] > key && !stopFlag) {
+                    comparisons++;
+                    array[j + 1] = array[j];
+                    swaps++;
+                    renderBars([j, j + 1]);
+                    updateStats();
+                    await sleep(animationSpeed);
+                    j--;
+                }
+                array[j + 1] = key;
+            }
+        }
+
+        async function mergeSort(left, right) {
+            if (left >= right || stopFlag) return;
+            const mid = Math.floor((left + right) / 2);
+            await mergeSort(left, mid);
+            await mergeSort(mid + 1, right);
+            await merge(left, mid, right);
+        }
+
+        async function merge(left, mid, right) {
+            const leftArr = array.slice(left, mid + 1);
+            const rightArr = array.slice(mid + 1, right + 1);
+            let i = 0, j = 0, k = left;
+            while (i < leftArr.length && j < rightArr.length && !stopFlag) {
+                comparisons++;
+                renderBars([k]);
+                if (leftArr[i] <= rightArr[j]) {
+                    array[k] = leftArr[i++];
+                } else {
+                    array[k] = rightArr[j++];
+                }
+                swaps++;
+                k++;
+                updateStats();
+                await sleep(animationSpeed);
+            }
+            while (i < leftArr.length) { array[k++] = leftArr[i++]; }
+            while (j < rightArr.length) { array[k++] = rightArr[j++]; }
+        }
+
+        async function quickSort(low, high) {
+            if (low < high && !stopFlag) {
+                const pi = await partition(low, high);
+                await quickSort(low, pi - 1);
+                await quickSort(pi + 1, high);
+            }
+        }
+
+        async function partition(low, high) {
+            const pivot = array[high];
+            let i = low - 1;
+            for (let j = low; j < high && !stopFlag; j++) {
+                comparisons++;
+                renderBars([j], [], high);
+                if (array[j] < pivot) {
+                    i++;
+                    [array[i], array[j]] = [array[j], array[i]];
+                    swaps++;
+                }
+                updateStats();
+                await sleep(animationSpeed);
+            }
+            [array[i + 1], array[high]] = [array[high], array[i + 1]];
+            swaps++;
+            return i + 1;
+        }
+
+        async function heapSort() {
+            const n = array.length;
+            for (let i = Math.floor(n / 2) - 1; i >= 0 && !stopFlag; i--) {
+                await heapify(n, i);
+            }
+            for (let i = n - 1; i > 0 && !stopFlag; i--) {
+                [array[0], array[i]] = [array[i], array[0]];
+                swaps++;
+                renderBars([0, i]);
+                updateStats();
+                await sleep(animationSpeed);
+                await heapify(i, 0);
+            }
+        }
+
+        async function heapify(n, i) {
+            let largest = i;
+            const left = 2 * i + 1;
+            const right = 2 * i + 2;
+            if (left < n) { comparisons++; if (array[left] > array[largest]) largest = left; }
+            if (right < n) { comparisons++; if (array[right] > array[largest]) largest = right; }
+            if (largest !== i && !stopFlag) {
+                [array[i], array[largest]] = [array[largest], array[i]];
+                swaps++;
+                renderBars([i, largest]);
+                updateStats();
+                await sleep(animationSpeed);
+                await heapify(n, largest);
+            }
+        }
+
+        // ============ SEARCHING ============
+        function generateSearchArray() {
+            array = [];
+            for (let i = 1; i <= 30; i++) {
+                array.push(i * 3 + Math.floor(Math.random() * 2));
+            }
+            renderSearchBars();
+        }
+
+        function renderSearchBars(current = -1, found = -1) {
+            const container = document.getElementById('searchingBars');
+            container.innerHTML = '';
+            const maxVal = Math.max(...array);
+            array.forEach((val, idx) => {
+                const bar = document.createElement('div');
+                bar.className = 'bar';
+                bar.style.height = (val / maxVal * 250) + 'px';
+                bar.style.width = '25px';
+                if (idx === current) bar.classList.add('comparing');
+                if (idx === found) bar.classList.add('sorted');
+                container.appendChild(bar);
+            });
+        }
+
+        async function startSearch() {
+            const algo = document.getElementById('searchAlgo').value;
+            const target = parseInt(document.getElementById('searchTarget').value);
+            let steps = 0;
+            document.getElementById('searchSteps').textContent = '0';
+            document.getElementById('searchResult').textContent = 'Searching...';
+
+            if (algo === 'linear') {
+                for (let i = 0; i < array.length; i++) {
+                    steps++;
+                    renderSearchBars(i);
+                    document.getElementById('searchSteps').textContent = steps;
+                    await sleep(100);
+                    if (array[i] === target) {
+                        document.getElementById('searchResult').textContent = 'Found at index ' + i;
+                        renderSearchBars(-1, i);
+                        return;
+                    }
+                }
+            } else if (algo === 'binary') {
+                let left = 0, right = array.length - 1;
+                while (left <= right) {
+                    const mid = Math.floor((left + right) / 2);
+                    steps++;
+                    renderSearchBars(mid);
+                    document.getElementById('searchSteps').textContent = steps;
+                    await sleep(300);
+                    if (array[mid] === target) {
+                        document.getElementById('searchResult').textContent = 'Found at index ' + mid;
+                        renderSearchBars(-1, mid);
+                        return;
+                    }
+                    if (array[mid] < target) left = mid + 1;
+                    else right = mid - 1;
+                }
+            } else if (algo === 'jump') {
+                const step = Math.floor(Math.sqrt(array.length));
+                let prev = 0;
+                while (array[Math.min(step, array.length) - 1] < target) {
+                    steps++;
+                    renderSearchBars(Math.min(step, array.length) - 1);
+                    document.getElementById('searchSteps').textContent = steps;
+                    await sleep(200);
+                    prev = step;
+                    if (prev >= array.length) break;
+                }
+                for (let i = prev; i < Math.min(step, array.length); i++) {
+                    steps++;
+                    renderSearchBars(i);
+                    document.getElementById('searchSteps').textContent = steps;
+                    await sleep(100);
+                    if (array[i] === target) {
+                        document.getElementById('searchResult').textContent = 'Found at index ' + i;
+                        renderSearchBars(-1, i);
+                        return;
+                    }
+                }
+            }
+            document.getElementById('searchResult').textContent = 'Not Found';
+        }
+
+        // ============ GRAPH ============
+        let graphNodes = [];
+        let graphEdges = [];
+        let graphCanvas, graphCtx;
+
+        function generateGraph() {
+            graphCanvas = document.getElementById('graphCanvas');
+            graphCtx = graphCanvas.getContext('2d');
+            
+            graphNodes = [];
+            graphEdges = [];
+            const nodeCount = 8;
+            const centerX = graphCanvas.width / 2;
+            const centerY = graphCanvas.height / 2;
+            const radius = 150;
+
+            for (let i = 0; i < nodeCount; i++) {
+                const angle = (i / nodeCount) * 2 * Math.PI - Math.PI / 2;
+                graphNodes.push({
+                    id: i,
+                    x: centerX + radius * Math.cos(angle),
+                    y: centerY + radius * Math.sin(angle),
+                    visited: false
+                });
+            }
+
+            for (let i = 0; i < nodeCount; i++) {
+                const connections = Math.floor(Math.random() * 2) + 1;
+                for (let j = 0; j < connections; j++) {
+                    const target = Math.floor(Math.random() * nodeCount);
+                    if (target !== i) {
+                        const exists = graphEdges.some(e => 
+                            (e.from === i && e.to === target) || (e.from === target && e.to === i));
+                        if (!exists) {
+                            graphEdges.push({ from: i, to: target, weight: Math.floor(Math.random() * 10) + 1 });
+                        }
+                    }
+                }
+            }
+            drawGraph();
+        }
+
+        function drawGraph() {
+            graphCtx.clearRect(0, 0, graphCanvas.width, graphCanvas.height);
+            
+            graphEdges.forEach(edge => {
+                const from = graphNodes[edge.from];
+                const to = graphNodes[edge.to];
+                graphCtx.beginPath();
+                graphCtx.moveTo(from.x, from.y);
+                graphCtx.lineTo(to.x, to.y);
+                graphCtx.strokeStyle = edge.highlighted ? '#00d4ff' : '#444';
+                graphCtx.lineWidth = edge.highlighted ? 3 : 1;
+                graphCtx.stroke();
+                
+                const midX = (from.x + to.x) / 2;
+                const midY = (from.y + to.y) / 2;
+                graphCtx.fillStyle = '#888';
+                graphCtx.font = '12px Arial';
+                graphCtx.fillText(edge.weight, midX, midY);
+            });
+
+            graphNodes.forEach(node => {
+                graphCtx.beginPath();
+                graphCtx.arc(node.x, node.y, 25, 0, 2 * Math.PI);
+                graphCtx.fillStyle = node.visited ? '#51cf66' : '#2d2d44';
+                graphCtx.fill();
+                graphCtx.strokeStyle = node.visited ? '#2b8a3e' : '#00d4ff';
+                graphCtx.lineWidth = 2;
+                graphCtx.stroke();
+                graphCtx.fillStyle = '#fff';
+                graphCtx.font = 'bold 16px Arial';
+                graphCtx.textAlign = 'center';
+                graphCtx.textBaseline = 'middle';
+                graphCtx.fillText(node.id, node.x, node.y);
+            });
+        }
+
+        async function runGraphAlgo() {
+            const algo = document.getElementById('graphAlgo').value;
+            const start = parseInt(document.getElementById('startNode').value);
+            
+            graphNodes.forEach(n => n.visited = false);
+            graphEdges.forEach(e => e.highlighted = false);
+            drawGraph();
+
+            if (algo === 'bfs') {
+                const queue = [start];
+                graphNodes[start].visited = true;
+                while (queue.length > 0) {
+                    const current = queue.shift();
+                    drawGraph();
+                    await sleep(500);
+                    graphEdges.filter(e => e.from === current || e.to === current).forEach(edge => {
+                        const neighbor = edge.from === current ? edge.to : edge.from;
+                        if (!graphNodes[neighbor].visited) {
+                            graphNodes[neighbor].visited = true;
+                            edge.highlighted = true;
+                            queue.push(neighbor);
+                        }
+                    });
+                }
+            } else if (algo === 'dfs') {
+                await dfs(start);
+            } else if (algo === 'dijkstra') {
+                await dijkstra(start);
+            }
+        }
+
+        async function dfs(node) {
+            graphNodes[node].visited = true;
+            drawGraph();
+            await sleep(500);
+            for (const edge of graphEdges) {
+                const neighbor = edge.from === node ? edge.to : (edge.to === node ? edge.from : -1);
+                if (neighbor !== -1 && !graphNodes[neighbor].visited) {
+                    edge.highlighted = true;
+                    await dfs(neighbor);
+                }
+            }
+        }
+
+        async function dijkstra(start) {
+            const dist = Array(graphNodes.length).fill(Infinity);
+            dist[start] = 0;
+            const visited = new Set();
+
+            while (visited.size < graphNodes.length) {
+                let minDist = Infinity, minNode = -1;
+                for (let i = 0; i < graphNodes.length; i++) {
+                    if (!visited.has(i) && dist[i] < minDist) {
+                        minDist = dist[i];
+                        minNode = i;
+                    }
+                }
+                if (minNode === -1) break;
+                visited.add(minNode);
+                graphNodes[minNode].visited = true;
+                drawGraph();
+                await sleep(500);
+
+                for (const edge of graphEdges) {
+                    const neighbor = edge.from === minNode ? edge.to : (edge.to === minNode ? edge.from : -1);
+                    if (neighbor !== -1 && !visited.has(neighbor)) {
+                        const newDist = dist[minNode] + edge.weight;
+                        if (newDist < dist[neighbor]) {
+                            dist[neighbor] = newDist;
+                            edge.highlighted = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        // ============ TREE ============
+        let treeRoot = null;
+        let treeCanvas, treeCtx;
+        let traversalResult = [];
+
+        class TreeNode {
+            constructor(val) {
+                this.val = val;
+                this.left = null;
+                this.right = null;
+                this.x = 0;
+                this.y = 0;
+                this.highlighted = false;
+            }
+        }
+
+        function insertTreeNode() {
+            const val = parseInt(document.getElementById('treeValue').value);
+            treeRoot = insertBST(treeRoot, val);
+            drawTree();
+        }
+
+        function insertBST(node, val) {
+            if (!node) return new TreeNode(val);
+            if (val < node.val) node.left = insertBST(node.left, val);
+            else node.right = insertBST(node.right, val);
+            return node;
+        }
+
+        function drawTree() {
+            treeCanvas = document.getElementById('treeCanvas');
+            treeCtx = treeCanvas.getContext('2d');
+            treeCtx.clearRect(0, 0, treeCanvas.width, treeCanvas.height);
+            if (treeRoot) {
+                calculatePositions(treeRoot, treeCanvas.width / 2, 50, treeCanvas.width / 4);
+                drawNode(treeRoot);
+            }
+        }
+
+        function calculatePositions(node, x, y, spread) {
+            if (!node) return;
+            node.x = x;
+            node.y = y;
+            calculatePositions(node.left, x - spread, y + 60, spread / 2);
+            calculatePositions(node.right, x + spread, y + 60, spread / 2);
+        }
+
+        function drawNode(node) {
+            if (!node) return;
+            
+            if (node.left) {
+                treeCtx.beginPath();
+                treeCtx.moveTo(node.x, node.y);
+                treeCtx.lineTo(node.left.x, node.left.y);
+                treeCtx.strokeStyle = '#444';
+                treeCtx.stroke();
+                drawNode(node.left);
+            }
+            if (node.right) {
+                treeCtx.beginPath();
+                treeCtx.moveTo(node.x, node.y);
+                treeCtx.lineTo(node.right.x, node.right.y);
+                treeCtx.strokeStyle = '#444';
+                treeCtx.stroke();
+                drawNode(node.right);
+            }
+
+            treeCtx.beginPath();
+            treeCtx.arc(node.x, node.y, 25, 0, 2 * Math.PI);
+            treeCtx.fillStyle = node.highlighted ? '#51cf66' : '#2d2d44';
+            treeCtx.fill();
+            treeCtx.strokeStyle = '#00d4ff';
+            treeCtx.lineWidth = 2;
+            treeCtx.stroke();
+            treeCtx.fillStyle = '#fff';
+            treeCtx.font = 'bold 14px Arial';
+            treeCtx.textAlign = 'center';
+            treeCtx.textBaseline = 'middle';
+            treeCtx.fillText(node.val, node.x, node.y);
+        }
+
+        async function traverseTree() {
+            const type = document.getElementById('traversal').value;
+            traversalResult = [];
+            
+            function clearHighlights(node) {
+                if (!node) return;
+                node.highlighted = false;
+                clearHighlights(node.left);
+                clearHighlights(node.right);
+            }
+            clearHighlights(treeRoot);
+
+            async function inorder(node) {
+                if (!node) return;
+                await inorder(node.left);
+                node.highlighted = true;
+                traversalResult.push(node.val);
+                drawTree();
+                await sleep(500);
+                await inorder(node.right);
+            }
+
+            async function preorder(node) {
+                if (!node) return;
+                node.highlighted = true;
+                traversalResult.push(node.val);
+                drawTree();
+                await sleep(500);
+                await preorder(node.left);
+                await preorder(node.right);
+            }
+
+            async function postorder(node) {
+                if (!node) return;
+                await postorder(node.left);
+                await postorder(node.right);
+                node.highlighted = true;
+                traversalResult.push(node.val);
+                drawTree();
+                await sleep(500);
+            }
+
+            if (type === 'inorder') await inorder(treeRoot);
+            else if (type === 'preorder') await preorder(treeRoot);
+            else await postorder(treeRoot);
+
+            alert('Traversal: ' + traversalResult.join(' -> '));
+        }
+
+        function clearTree() {
+            treeRoot = null;
+            drawTree();
+        }
+
+        // ============ DYNAMIC PROGRAMMING ============
+        let dpSteps = [];
+        let dpIndex = 0;
+
+        function runDP() {
+            const problem = document.getElementById('dpProblem').value;
+            const n = parseInt(document.getElementById('dpN').value);
+            dpSteps = [];
+            dpIndex = 0;
+
+            if (problem === 'fibonacci') {
+                const dp = Array(n + 1).fill(0);
+                dp[0] = 0; dp[1] = 1;
+                dpSteps.push({ array: [...dp], active: [0, 1], result: null });
+                for (let i = 2; i <= n; i++) {
+                    dp[i] = dp[i-1] + dp[i-2];
+                    dpSteps.push({ array: [...dp], active: [i], computed: [i-1, i-2], result: dp[i] });
+                }
+            } else if (problem === 'knapsack') {
+                const W = 10;
+                const weights = [2, 3, 4, 5, 9];
+                const values = [3, 4, 5, 8, 10];
+                const dp = Array(weights.length + 1).fill(null).map(() => Array(W + 1).fill(0));
+                for (let i = 1; i <= weights.length; i++) {
+                    for (let w = 0; w <= W; w++) {
+                        if (weights[i-1] <= w) {
+                            dp[i][w] = Math.max(dp[i-1][w], dp[i-1][w-weights[i-1]] + values[i-1]);
+                        } else {
+                            dp[i][w] = dp[i-1][w];
+                        }
+                        dpSteps.push({ matrix: dp.map(r => [...r]), active: [i, w], result: dp[i][w] });
+                    }
+                }
+            }
+
+            showDPStep();
+        }
+
+        function stepDP() {
+            if (dpIndex < dpSteps.length - 1) {
+                dpIndex++;
+                showDPStep();
+            }
+        }
+
+        function showDPStep() {
+            const step = dpSteps[dpIndex];
+            const container = document.getElementById('dpVisualization');
+            
+            if (step.array) {
+                container.innerHTML = '<div class="dp-grid" style="grid-template-columns: repeat(' + step.array.length + ', 50px);">';
+                step.array.forEach((val, idx) => {
+                    const cell = document.createElement('div');
+                    cell.className = 'dp-cell';
+                    if (step.active.includes(idx)) cell.classList.add('active');
+                    if (step.computed && step.computed.includes(idx)) cell.classList.add('computed');
+                    cell.textContent = val;
+                    container.appendChild(cell);
+                });
+            } else if (step.matrix) {
+                container.innerHTML = '';
+                step.matrix.forEach((row, i) => {
+                    const rowDiv = document.createElement('div');
+                    rowDiv.className = 'dp-grid';
+                    rowDiv.style.gridTemplateColumns = 'repeat(' + row.length + ', 40px)';
+                    row.forEach((val, j) => {
+                        const cell = document.createElement('div');
+                        cell.className = 'dp-cell';
+                        cell.style.width = '40px';
+                        cell.style.height = '40px';
+                        cell.style.fontSize = '12px';
+                        if (step.active[0] === i && step.active[1] === j) cell.classList.add('active');
+                        cell.textContent = val;
+                        rowDiv.appendChild(cell);
+                    });
+                    container.appendChild(rowDiv);
+                });
+            }
+            document.getElementById('dpResult').textContent = step.result !== null ? step.result : '-';
+        }
+
+        // Initialize
+        generateArray();
+    </script>
+</body>
+</html>
